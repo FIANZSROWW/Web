@@ -1,0 +1,711 @@
+@import "tailwindcss";
+
+/* Piccole ships a single Medium cut; declare the full weight range so the
+   browser never fakes bold/light and every weight maps to this one file. */
+@font-face {
+  font-family: "Piccole";
+  src: url("/fonts/Piccole-Medium.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ==========================================================================
+   KABUT — design tokens
+   Surfaces are frosted blue-teal glass laid over a misty landscape. One warm
+   amber "lamp" accent (the lit window in the fog) marks focus and live state.
+   Theme toggle swaps the scenery (Malam / Fajar); the glass stays dark so
+   text contrast is identical in both.
+   ========================================================================== */
+@theme {
+  --font-sans: "Piccole", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+
+  /* Fog-tinted neutral scale (replaces Tailwind zinc across the whole app) */
+  --color-zinc-50: #f3f8fa;
+  --color-zinc-100: #e6eff3;
+  --color-zinc-200: #cfdee5;
+  --color-zinc-300: #adc4cf;
+  --color-zinc-400: #8aa6b4;
+  --color-zinc-500: #688593;
+  --color-zinc-600: #4d6978;
+  --color-zinc-700: #38505d;
+  --color-zinc-800: #263a46;
+  --color-zinc-900: #172a35;
+  --color-zinc-950: #0b1822;
+
+  --color-lamp: #f6b45a;
+  --color-lamp-soft: #ffd9a3;
+  --color-mist: #7cc4e0;
+}
+
+:root {
+  --glass-bg: rgba(9, 27, 38, 0.56);
+  --glass-bg-strong: rgba(8, 23, 33, 0.78);
+  --glass-bg-hover: rgba(14, 38, 52, 0.66);
+  --glass-line: rgba(196, 228, 242, 0.12);
+  --glass-line-strong: rgba(196, 228, 242, 0.22);
+  --glass-hi: rgba(255, 255, 255, 0.07);
+  --ink: #eaf4f8;
+  --ink-soft: #a6bfca;
+  --lamp: #f6b45a;
+  --lamp-ring: rgba(246, 180, 90, 0.28);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Dawn scene: a touch lighter glass so it sits on the paler sky */
+.theme-light {
+  color-scheme: dark;
+  --glass-bg: rgba(12, 38, 52, 0.5);
+  --glass-bg-strong: rgba(10, 32, 45, 0.74);
+  --glass-bg-hover: rgba(18, 48, 64, 0.62);
+  --glass-line: rgba(220, 240, 250, 0.18);
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+html {
+  /* Piccole is a compact face with a small x-height; scale rem up slightly to compensate */
+  font-size: 17.5px;
+}
+
+html,
+body {
+  background-color: transparent !important;
+  letter-spacing: 0.01em;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgba(246, 180, 90, 0.35);
+  color: #fff;
+}
+
+/* Quiet, fog-coloured scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(196, 228, 242, 0.22) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgba(196, 228, 242, 0.2);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(196, 228, 242, 0.34);
+  background-clip: content-box;
+  border: 3px solid transparent;
+}
+
+/* Visible keyboard focus everywhere */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--lamp);
+  outline-offset: 2px;
+}
+
+/* Native form controls on dark glass */
+select,
+input,
+textarea {
+  color-scheme: dark;
+}
+select option {
+  background: #0d2230;
+  color: #eaf4f8;
+}
+input::placeholder,
+textarea::placeholder {
+  color: rgba(166, 191, 202, 0.55);
+}
+
+@layer components {
+/* ==========================================================================
+   Shell — the big rounded frame from the reference
+   ========================================================================== */
+.shell-frame {
+  position: relative;
+  border-radius: 28px;
+  border: 1.5px solid rgba(214, 236, 246, 0.26);
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(8, 24, 34, 0.1) 0%, rgba(5, 16, 24, 0.34) 100%),
+    rgba(5, 16, 24, 0.1);
+  box-shadow:
+    0 0 0 1px rgba(5, 16, 24, 0.35),
+    0 40px 90px -30px rgba(2, 8, 14, 0.7),
+    inset 0 0 120px rgba(5, 16, 24, 0.28);
+  overflow: hidden;
+  animation: shell-in 0.9s var(--ease-out) both;
+}
+@media (min-width: 768px) {
+  .shell-frame {
+    border-radius: 40px;
+  }
+}
+@keyframes shell-in {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ==========================================================================
+   Sidebar navigation item
+   ========================================================================== */
+.nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.6rem 0.85rem;
+  border-radius: 14px;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  letter-spacing: -0.005em;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition:
+    background-color 0.2s var(--ease-out),
+    color 0.2s var(--ease-out),
+    border-color 0.2s var(--ease-out);
+}
+.nav-item:hover {
+  color: #fff;
+  background: rgba(196, 228, 242, 0.07);
+}
+.nav-item[data-active="true"] {
+  color: #fff;
+  font-weight: 500;
+  background: linear-gradient(180deg, rgba(196, 228, 242, 0.14), rgba(196, 228, 242, 0.07));
+  border-color: var(--glass-line-strong);
+  box-shadow: inset 0 1px 0 var(--glass-hi);
+}
+.nav-item[data-active="true"]::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 50%;
+  width: 3px;
+  height: 18px;
+  transform: translateY(-50%);
+  border-radius: 0 3px 3px 0;
+  background: var(--lamp);
+  box-shadow: 0 0 12px rgba(246, 180, 90, 0.7);
+}
+@media (max-width: 767px) {
+  .nav-item {
+    width: auto;
+    flex-shrink: 0;
+  }
+  .nav-item[data-active="true"]::before {
+    left: 50%;
+    top: auto;
+    bottom: -1px;
+    width: 18px;
+    height: 3px;
+    transform: translateX(-50%);
+    border-radius: 3px 3px 0 0;
+  }
+}
+
+/* Top-bar text link (matches the reference's quiet navigation) */
+.top-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.8rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: color 0.2s var(--ease-out), background-color 0.2s var(--ease-out);
+}
+.top-link:hover {
+  color: #fff;
+  background: rgba(196, 228, 242, 0.08);
+}
+.top-link[data-active="true"] {
+  color: #fff;
+  background: rgba(196, 228, 242, 0.12);
+}
+
+.icon-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2rem;
+  min-width: 2rem;
+  padding: 0 0.6rem;
+  gap: 0.4rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  background: rgba(196, 228, 242, 0.06);
+  border: 1px solid var(--glass-line);
+  cursor: pointer;
+  transition: all 0.2s var(--ease-out);
+}
+.icon-chip:hover {
+  color: #fff;
+  background: rgba(196, 228, 242, 0.13);
+  border-color: var(--glass-line-strong);
+}
+
+/* ==========================================================================
+   Surfaces
+   ========================================================================== */
+.apple-glass {
+  background: rgba(8, 23, 33, 0.9); /* tanpa backdrop-filter: jauh lebih ringan di GPU */
+  border: 1px solid var(--glass-line-strong);
+  box-shadow:
+    inset 0 1px 0 var(--glass-hi),
+    0 28px 70px -24px rgba(2, 10, 16, 0.75);
+  color: var(--ink);
+}
+
+.apple-card {
+  position: relative;
+  background: rgba(9, 27, 38, 0.82); /* tanpa backdrop-filter: jauh lebih ringan di GPU */
+  border: 1px solid var(--glass-line);
+  box-shadow: inset 0 1px 0 var(--glass-hi);
+  color: var(--ink);
+  transition: background-color 0.25s var(--ease-out), border-color 0.25s var(--ease-out);
+}
+.apple-card:hover {
+  background: rgba(14, 38, 52, 0.9);
+  border-color: var(--glass-line-strong);
+}
+
+/* Primary: white pill — the only solid-white element on screen */
+.apple-button-primary {
+  background: #f5fafc;
+  color: #0b1d28;
+  font-weight: 600;
+  border-radius: 9999px;
+  border: 0;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 8px 22px -10px rgba(246, 180, 90, 0.45);
+  transition: background-color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), transform 0.15s var(--ease-out);
+}
+.apple-button-primary:hover {
+  background: #ffffff;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 10px 28px -8px rgba(246, 180, 90, 0.6);
+}
+.apple-button-primary:active {
+  transform: scale(0.98);
+  background: #dfeaef;
+}
+.apple-button-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.apple-button-secondary {
+  background: rgba(196, 228, 242, 0.07);
+  color: var(--ink);
+  font-weight: 500;
+  border-radius: 9999px;
+  border: 1px solid var(--glass-line-strong);
+  transition: background-color 0.2s var(--ease-out), border-color 0.2s var(--ease-out), transform 0.15s var(--ease-out);
+}
+.apple-button-secondary:hover {
+  background: rgba(196, 228, 242, 0.15);
+  border-color: rgba(196, 228, 242, 0.34);
+}
+.apple-button-secondary:active {
+  transform: scale(0.98);
+}
+.apple-button-secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.apple-input {
+  width: 100%;
+  padding: 0.6rem 0.9rem;
+  min-height: 2.5rem;
+  border-radius: 14px;
+  background: rgba(3, 14, 22, 0.38);
+  border: 1px solid var(--glass-line-strong);
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), background-color 0.2s var(--ease-out);
+}
+.apple-input:hover {
+  border-color: rgba(196, 228, 242, 0.32);
+}
+.apple-input:focus {
+  border-color: rgba(246, 180, 90, 0.7);
+  box-shadow: 0 0 0 3px var(--lamp-ring);
+  background: rgba(3, 14, 22, 0.55);
+}
+
+/* Display type: light, large, tight — carries the personality */
+.display-light {
+  font-weight: 300;
+  letter-spacing: -0.035em;
+  line-height: 0.98;
+}
+}
+
+/* ==========================================================================
+   OBS overlay frame helpers — unchanged (consumed by OverlayView)
+   ========================================================================== */
+.rb-frame {
+  position: relative;
+  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.4), 0 2px 6px rgba(0, 0, 0, 0.25);
+  -webkit-backdrop-filter: blur(28px) saturate(1.8);
+  backdrop-filter: blur(28px) saturate(1.8);
+}
+
+body.obs-overlay-mode .rb-frame,
+.obs-overlay-mode .rb-frame {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* Di OBS latar halaman transparan, jadi backdrop-filter tidak ada yang diburamkan tapi tetap membebani GPU */
+body.obs-overlay-mode .rb-frame,
+body.obs-overlay-mode [class*='backdrop-blur'] {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.rb-frame-rim {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+}
+
+.rb-tile-rim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  pointer-events: none;
+}
+
+.rb-tile-live-rim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px rgba(239, 68, 68, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* Performa: efek blur latar (backdrop-filter) di atas latar animasi sangat membebani GPU.
+   Dimatikan untuk semua utilitas Tailwind backdrop-blur di aplikasi. */
+[class*='backdrop-blur'] {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+
+/* ==========================================================================
+   GLASS CORAL SKIN  (tampilan baru: kaca hangat krem/koral)
+   - Fajar (theme-light): kartu kaca terang, teks cokelat tua, sidebar terakota
+   - Malam (theme-dark):  kaca terakota gelap, teks krem
+   Hanya UI; semua logika dan fitur tidak diubah. Tidak berlaku di overlay OBS.
+   ========================================================================== */
+
+/* ---------- Fajar (terang) ---------- */
+html.theme-light body:not(.obs-overlay-mode) {
+  color-scheme: light;
+  --glass-bg: rgba(255, 255, 255, 0.46);
+  --glass-bg-strong: rgba(255, 250, 246, 0.8);
+  --glass-bg-hover: rgba(255, 255, 255, 0.64);
+  --glass-line: rgba(255, 255, 255, 0.74);
+  --glass-line-strong: rgba(255, 255, 255, 0.92);
+  --glass-hi: rgba(255, 255, 255, 0.9);
+  --ink: #2c160e;
+  --ink-soft: #7a4f3d;
+  --lamp: #e4523a;
+  --lamp-ring: rgba(228, 82, 58, 0.3);
+  --color-lamp: #e4523a;
+  --skin-shadow: 0 18px 46px -20px rgba(122, 52, 30, 0.4);
+  --skin-sidebar: linear-gradient(180deg, rgba(206, 100, 72, 0.9), rgba(164, 62, 42, 0.88));
+  --skin-header: rgba(255, 246, 240, 0.6);
+
+  /* "putih" jadi cokelat tua: teks utama + semua overlay putih tipis (bg-white/10, border-white/10) ikut terbalik */
+  --color-white: #34190f;
+  --color-zinc-50: #2a140d;
+  --color-zinc-100: #34190f;
+  --color-zinc-200: #442417;
+  --color-zinc-300: #5b3626;
+  --color-zinc-400: #7a4f3d;
+  --color-zinc-500: #8f6755;
+  --color-zinc-600: #b8998a;
+  --color-zinc-700: #d3bdb0;
+  --color-zinc-800: #e6d6cb;
+  --color-zinc-900: #f3e8e0;
+  --color-zinc-950: #fbf4ef;
+  /* warna pastel untuk latar gelap -> versi tua agar terbaca di kaca terang */
+  --color-amber-200: #92400e;
+  --color-amber-300: #b45309;
+  --color-amber-400: #b45309;
+  --color-purple-300: #7e22ce;
+  --color-purple-400: #7e22ce;
+  --color-red-300: #b91c1c;
+  --color-red-400: #b91c1c;
+  --color-emerald-300: #15803d;
+  --color-emerald-400: #15803d;
+  --color-rose-400: #be123c;
+  --color-cyan-300: #0e7490;
+  --color-cyan-400: #0e7490;
+  --color-mist: #0e7490;
+}
+html.theme-light body:not(.obs-overlay-mode) [class~='text-[#7cc4e0]'],
+html.theme-light body:not(.obs-overlay-mode) [class*='text-[#7cc4e0]/'] { color: #0e7490; }
+html.theme-light body:not(.obs-overlay-mode) [class~='text-[#f6b45a]'],
+html.theme-light body:not(.obs-overlay-mode) [class*='text-[#f6b45a]/'] { color: #b45309; }
+html.theme-light body:not(.obs-overlay-mode) [class~='text-[#6fd6a4]'],
+html.theme-light body:not(.obs-overlay-mode) [class*='text-[#6fd6a4]/'] { color: #15803d; }
+html.theme-light body:not(.obs-overlay-mode) [class~='text-[#ff7a6b]'],
+html.theme-light body:not(.obs-overlay-mode) [class*='text-[#ff7a6b]/'] { color: #c2361f; }
+html.theme-light body:not(.obs-overlay-mode) [class~='text-[#bf5af2]'],
+html.theme-light body:not(.obs-overlay-mode) [class*='text-[#bf5af2]/'] { color: #7e22ce; }
+html.theme-light body:not(.obs-overlay-mode) [class~='hover:text-[#7cc4e0]']:hover { color: #0e7490; }
+html.theme-light body:not(.obs-overlay-mode) [class~='hover:text-[#f6b45a]']:hover { color: #b45309; }
+/* tombol solid "bg-white text-black" jadi pil cokelat dengan teks putih; knob switch tetap putih */
+html.theme-light body:not(.obs-overlay-mode) .bg-white.text-black,
+html.theme-light body:not(.obs-overlay-mode) .bg-white [class*='text-black'] { color: #fff; }
+html.theme-light body:not(.obs-overlay-mode) [class*='after:bg-white']::after { background: #fff; }
+html.theme-light body:not(.obs-overlay-mode) select option { background: #fff7f2; color: #2c160e; }
+html.theme-light body:not(.obs-overlay-mode) select,
+html.theme-light body:not(.obs-overlay-mode) input,
+html.theme-light body:not(.obs-overlay-mode) textarea { color-scheme: light; }
+html.theme-light body:not(.obs-overlay-mode) input::placeholder,
+html.theme-light body:not(.obs-overlay-mode) textarea::placeholder { color: rgba(122, 79, 61, 0.55); }
+html.theme-light body:not(.obs-overlay-mode) ::selection { background: rgba(228, 82, 58, 0.28); color: #2c160e; }
+html.theme-light body:not(.obs-overlay-mode) * { scrollbar-color: rgba(122, 79, 61, 0.32) transparent; }
+
+/* ---------- Malam (gelap hangat) ---------- */
+html.theme-dark body:not(.obs-overlay-mode) {
+  color-scheme: dark;
+  --glass-bg: rgba(66, 27, 20, 0.5);
+  --glass-bg-strong: rgba(44, 17, 13, 0.84);
+  --glass-bg-hover: rgba(88, 38, 28, 0.62);
+  --glass-line: rgba(255, 214, 196, 0.2);
+  --glass-line-strong: rgba(255, 214, 196, 0.34);
+  --glass-hi: rgba(255, 230, 218, 0.12);
+  --ink: #fdeee6;
+  --ink-soft: #d9ad99;
+  --lamp: #ff7a59;
+  --lamp-ring: rgba(255, 122, 89, 0.3);
+  --color-lamp: #ff7a59;
+  --skin-shadow: 0 20px 50px -22px rgba(0, 0, 0, 0.62);
+  --skin-sidebar: linear-gradient(180deg, rgba(156, 62, 44, 0.66), rgba(112, 40, 28, 0.64));
+  --skin-header: rgba(40, 15, 11, 0.6);
+
+  --color-zinc-50: #fff4ee;
+  --color-zinc-100: #fbe9e0;
+  --color-zinc-200: #f1d4c6;
+  --color-zinc-300: #e2b9a6;
+  --color-zinc-400: #c89883;
+  --color-zinc-500: #a97a66;
+  --color-zinc-600: #7e5444;
+  --color-zinc-700: #5b3a2d;
+  --color-zinc-800: #432821;
+  --color-zinc-900: #2d1a15;
+  --color-zinc-950: #1c0f0c;
+}
+html.theme-dark body:not(.obs-overlay-mode) select option { background: #2d1a15; color: #fbe9e0; }
+html.theme-dark body:not(.obs-overlay-mode) input::placeholder,
+html.theme-dark body:not(.obs-overlay-mode) textarea::placeholder { color: rgba(226, 185, 166, 0.55); }
+html.theme-dark body:not(.obs-overlay-mode) ::selection { background: rgba(255, 122, 89, 0.35); color: #fff; }
+html.theme-dark body:not(.obs-overlay-mode) * { scrollbar-color: rgba(255, 214, 196, 0.24) transparent; }
+
+/* ---------- Bingkai, kartu, kaca ---------- */
+body:not(.obs-overlay-mode) .shell-frame {
+  border: 1.5px solid var(--glass-line);
+  background: linear-gradient(140deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04));
+  box-shadow: 0 40px 90px -36px rgba(80, 30, 18, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  animation: shell-in-glass 0.8s var(--ease-out) backwards; /* backwards: tidak menahan transform/filter setelah selesai */
+}
+@keyframes shell-in-glass {
+  from { opacity: 0; transform: scale(0.985); filter: blur(10px); }
+  to { opacity: 1; transform: scale(1); filter: blur(0); }
+}
+body:not(.obs-overlay-mode) .apple-card {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--skin-shadow), inset 0 1px 0 var(--glass-hi);
+  color: var(--ink);
+}
+body:not(.obs-overlay-mode) .apple-card:hover {
+  background: var(--glass-bg-hover);
+  border-color: var(--glass-line-strong);
+}
+body:not(.obs-overlay-mode) .apple-glass {
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--glass-line-strong);
+  box-shadow: var(--skin-shadow), inset 0 1px 0 var(--glass-hi);
+  color: var(--ink);
+}
+/* kartu aksen koral (seperti kartu merah pada referensi) */
+body:not(.obs-overlay-mode) .apple-card.card-accent {
+  background: linear-gradient(140deg, #f4806a 0%, #d9452f 100%);
+  border-color: rgba(255, 255, 255, 0.4);
+  box-shadow: 0 26px 54px -22px rgba(217, 69, 47, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  color: #fff;
+  --color-white: #fff;
+  --color-zinc-400: rgba(255, 255, 255, 0.88);
+  --color-zinc-500: rgba(255, 255, 255, 0.72);
+}
+body:not(.obs-overlay-mode) .apple-card.card-accent:hover { background: linear-gradient(140deg, #f68b76 0%, #e04e37 100%); }
+body:not(.obs-overlay-mode) .card-accent [class*='f6b45a'] {
+  color: #fff;
+  background-color: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+/* ---------- Sidebar terakota + pil putih aktif ---------- */
+body:not(.obs-overlay-mode) aside {
+  background: var(--skin-sidebar) !important;
+  border-color: rgba(255, 255, 255, 0.26) !important;
+  --color-white: #fff;
+  --ink: #fff;
+  --ink-soft: rgba(255, 255, 255, 0.74);
+  --color-zinc-100: #fff;
+  --color-zinc-200: rgba(255, 255, 255, 0.92);
+  --color-zinc-300: rgba(255, 255, 255, 0.84);
+  --color-zinc-400: rgba(255, 255, 255, 0.72);
+  --color-zinc-500: rgba(255, 255, 255, 0.58);
+  color: #fff;
+}
+@media (min-width: 768px) {
+  body:not(.obs-overlay-mode) aside {
+    margin: 14px 0 14px 14px;
+    border-radius: 30px;
+    border: 1px solid rgba(255, 255, 255, 0.26) !important;
+    box-shadow: 0 26px 54px -26px rgba(110, 40, 24, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  }
+}
+body:not(.obs-overlay-mode) .nav-item { color: rgba(255, 255, 255, 0.84); }
+body:not(.obs-overlay-mode) .nav-item:hover { color: #fff; background: rgba(255, 255, 255, 0.16); }
+body:not(.obs-overlay-mode) .nav-item[data-active='true'] {
+  color: #2c160e;
+  font-weight: 600;
+  background: #fff;
+  border-color: transparent;
+  box-shadow: 0 10px 24px -10px rgba(60, 20, 10, 0.5);
+}
+body:not(.obs-overlay-mode) .nav-item[data-active='true']::before { display: none; }
+
+/* ---------- Header, tautan atas, chip ---------- */
+body:not(.obs-overlay-mode) main > header { background: var(--skin-header) !important; border-color: var(--glass-line) !important; }
+body:not(.obs-overlay-mode) .top-link { color: var(--ink-soft); }
+body:not(.obs-overlay-mode) .top-link:hover { color: var(--ink); background: var(--glass-bg-hover); }
+body:not(.obs-overlay-mode) .top-link[data-active='true'] { color: var(--ink); background: var(--glass-bg-strong); }
+body:not(.obs-overlay-mode) .icon-chip {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-line);
+  color: var(--ink);
+  box-shadow: inset 0 1px 0 var(--glass-hi);
+}
+body:not(.obs-overlay-mode) .icon-chip:hover { background: var(--glass-bg-hover); border-color: var(--glass-line-strong); }
+
+/* ---------- Tombol dan input ---------- */
+html.theme-light body:not(.obs-overlay-mode) .apple-button-primary {
+  background: #2c160e;
+  color: #fff;
+  border: 0;
+  box-shadow: 0 12px 26px -12px rgba(44, 22, 14, 0.6);
+}
+html.theme-light body:not(.obs-overlay-mode) .apple-button-primary:hover { background: #43241a; }
+html.theme-dark body:not(.obs-overlay-mode) .apple-button-primary {
+  background: linear-gradient(180deg, #ff8466, #e4523a);
+  color: #fff;
+  border: 0;
+  box-shadow: 0 12px 28px -12px rgba(228, 82, 58, 0.7);
+}
+html.theme-dark body:not(.obs-overlay-mode) .apple-button-primary:hover { background: linear-gradient(180deg, #ff9078, #ea5e46); }
+body:not(.obs-overlay-mode) .apple-button-secondary {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-line);
+  color: var(--ink);
+  box-shadow: inset 0 1px 0 var(--glass-hi);
+}
+body:not(.obs-overlay-mode) .apple-button-secondary:hover { background: var(--glass-bg-hover); border-color: var(--glass-line-strong); }
+html.theme-light body:not(.obs-overlay-mode) .apple-input {
+  background: rgba(255, 255, 255, 0.58);
+  border: 1px solid rgba(122, 79, 61, 0.26);
+  color: var(--ink);
+}
+html.theme-light body:not(.obs-overlay-mode) .apple-input:hover { border-color: rgba(122, 79, 61, 0.42); }
+body:not(.obs-overlay-mode) .apple-input:focus { border-color: var(--lamp); box-shadow: 0 0 0 4px var(--lamp-ring); outline: none; }
+
+/* Pratinjau overlay di dalam dashboard harus tampil persis seperti di OBS: jangan ikut skin */
+body:not(.obs-overlay-mode) .rb-frame {
+  --color-white: #fff;
+  --color-zinc-300: #adc4cf;
+  --color-zinc-400: #8aa6b4;
+  --color-zinc-500: #688593;
+  --color-red-400: #f87171;
+}
+
+/* ---------- Judul muncul per kata (GSAP) ---------- */
+.reveal-word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding: 0 0.02em 0.16em;
+  margin-bottom: -0.16em;
+}
+.reveal-word-inner {
+  display: inline-block;
+  transform-origin: 0 100%;
+  will-change: transform, opacity;
+}
+
+/* ---------- Lenis (smooth scroll) ---------- */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+.lenis.lenis-stopped { overflow: hidden; }
+.lenis.lenis-scrolling iframe { pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  body:not(.obs-overlay-mode) .shell-frame { animation: none; }
+}
